@@ -38,6 +38,7 @@ import com.nexgo.wayapos.presentation.services.ServicesScreen
 import com.nexgo.wayapos.presentation.transactionhistory.TransactionHistoryDetailsScreen
 import com.nexgo.wayapos.presentation.transactionhistory.TransactionsHistoryScreen
 import kotlinx.serialization.Serializable
+import timber.log.Timber
 
 @Serializable
 data object LoginScreen: NavKey

@@ -1,6 +1,8 @@
 package com.nexgo.wayapos.core.postemplate.transaction
 
 import android.util.Log
+import com.nexgo.oaf.apiv3.emv.AidEntity
+import com.nexgo.oaf.apiv3.emv.CapkEntity
 import com.nexgo.wayapos.core.postemplate.Pos
 import com.nexgo.wayapos.core.postemplate.emv.CardReaderState
 import com.nexgo.wayapos.core.postemplate.emv.EMVProcess
@@ -20,7 +22,7 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
     private val _pinLengthEnteredStateFlow: MutableStateFlow<Int> = MutableStateFlow(0)
     override val pinLengthEnteredStateFlow: StateFlow<Int> = _pinLengthEnteredStateFlow
 
-    override fun initializeTerminal(aidList: List<String>, capkList: List<String>) {
+    override fun initializeTerminal(aidList: List<AidEntity>, capkList: List<CapkEntity>) {
         pos.initialize()
             if (aidList.isNotEmpty()) {
                 val isAidLoaded = pos.loadAIDs(aidList)
@@ -136,6 +138,6 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
     override fun endTransaction() {
         _transactionStateFlow.value = TransactionState.Init
         _pinLengthEnteredStateFlow.value = 0
-        pos.abortEMVProcess()
+        //pos.abortEMVProcess()
     }
 }

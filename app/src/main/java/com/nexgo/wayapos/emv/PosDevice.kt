@@ -4,6 +4,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.nexgo.oaf.apiv3.DeviceEngine
+import com.nexgo.oaf.apiv3.SdkResult
+import com.nexgo.oaf.apiv3.device.pinpad.WorkKeyTypeEnum
+import com.nexgo.oaf.apiv3.emv.AidEntity
+import com.nexgo.oaf.apiv3.emv.CapkEntity
+import com.nexgo.oaf.apiv3.emv.EmvHandler2
 import com.nexgo.wayapos.core.postemplate.Pos
 import com.nexgo.wayapos.core.postemplate.emv.CardReaderState
 import com.nexgo.wayapos.core.postemplate.emv.EMVProcess
@@ -11,7 +16,6 @@ import com.nexgo.wayapos.core.postemplate.models.CardInfo
 import com.nexgo.wayapos.core.postemplate.models.CardSlotType
 import com.nexgo.wayapos.core.postemplate.models.TerminalKeyType
 import com.nexgo.wayapos.core.postemplate.models.TransactionInfo
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
@@ -21,6 +25,7 @@ import javax.inject.Inject
 class PosDevice @Inject constructor(
     private val json: Json,
     private val deviceEngine: DeviceEngine,
+    private val emvHandler: EmvHandler2
 ): Pos {
 
     private val _cardReaderStateFlow: MutableStateFlow<CardReaderState> = MutableStateFlow(CardReaderState.Searching)
@@ -92,15 +97,29 @@ class PosDevice @Inject constructor(
 
 
     override fun initialize(): Boolean {
-        TODO("Not yet implemented")
+        return true
     }
 
-    override fun loadCAPKs(pks: List<String>): Boolean {
-        TODO("Not yet implemented")
+    override fun loadCAPKs(pks: List<CapkEntity>): Boolean {
+        emvHandler.delAllCapk()
+        if (pks.isEmpty()) {
+            Timber.d("CAPKS Empty $pks")
+            return false
+        }
+        val result = emvHandler.setCAPKList<CapkEntity>(pks)
+        Timber.d("CAPK Result: $result")
+        return result == SdkResult.Success
     }
 
-    override fun loadAIDs(aids: List<String>): Boolean {
-        TODO("Not yet implemented")
+    override fun loadAIDs(aids: List<AidEntity>): Boolean {
+        emvHandler.delAllCapk()
+        if (aids.isEmpty()) {
+            Timber.d("AIDS Empty $aids")
+            return false
+        }
+        val result = emvHandler.setAidParaList(aids)
+        Timber.d("AID Result: $result")
+        return result == SdkResult.Success
     }
 
     override suspend fun readCard(cardSlotTypes: List<CardSlotType>) {
@@ -140,7 +159,27 @@ class PosDevice @Inject constructor(
         terminalKeyType: TerminalKeyType,
         index: Int
     ): Boolean {
-        TODO("Not yet implemented")
+        return when(terminalKeyType) {
+            TerminalKeyType.TMK -> {
+                val masterKey = HexUtil.hexStringToByte(key)
+                val masterKeyLength = masterKey.size
+                val resultCode = deviceEngine.pinPad.writeMKey(index, masterKey, masterKeyLength)
+                Timber.d("MasterKey Injected Result: $resultCode")
+                return resultCode == SdkResult.Success
+            }
+
+            TerminalKeyType.TPK -> {
+                val encryptedPinKey = HexUtil.hexStringToByte(key)
+                val encryptedPinKeyLength = encryptedPinKey.size
+                val resultCode = deviceEngine.pinPad.writeWKey(index, WorkKeyTypeEnum.PINKEY, encryptedPinKey, encryptedPinKeyLength)
+                Timber.d("Pinkey Injected Result: $resultCode")
+                return resultCode == SdkResult.Success
+            }
+
+            TerminalKeyType.TAK -> {
+                false
+            }
+        }
     }
 
     override fun addEMVProcessListener(listener: (EMVProcess) -> Unit) {
