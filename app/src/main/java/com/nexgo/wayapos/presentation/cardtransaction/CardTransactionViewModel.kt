@@ -202,7 +202,8 @@ class CardTransactionViewModel @Inject constructor(
 
                 is TransactionState.TerminalReady -> {
                     _uiState.value = CardTransactionUiState.RequestCard
-                    processor.startCardReading(listOf(CardSlotType.ICC, CardSlotType.RF))
+                    //TODO: RF to be done later with proper testing CardSlotType.RF
+                    processor.startCardReading(listOf(CardSlotType.ICC))
                 }
 
                 is TransactionState.CardReady -> {
@@ -243,7 +244,9 @@ class CardTransactionViewModel @Inject constructor(
                         positiveAction = StatusAction(
                             title = "Go Home",
                             action = {
-
+                                viewModelScope.launch {
+                                    _navigationEvents.emit(CardTransactionNavigationEvent.GoHome)
+                                }
                             }
                         )
                     )

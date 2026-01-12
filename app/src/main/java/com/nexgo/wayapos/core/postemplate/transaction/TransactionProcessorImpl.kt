@@ -69,12 +69,16 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
                 pos.startEmvProcess(transactionInfo)
             }
 
-            is EMVProcess.OnAppSelected -> {}
+            is EMVProcess.OnAppSelected -> {
+
+            }
             is EMVProcess.OnApplicationsReady -> {
                 _transactionStateFlow.value = TransactionState.CardApplicationSelection(emvProcess.applications)
             }
 
-            EMVProcess.OnBeforeGPO -> {}
+            EMVProcess.OnBeforeGPO -> {
+
+            }
             is EMVProcess.OnCardHolderInputPinRequired -> {
                 resetPinLength()
                 transactionInfo.cardInfo?.isOnlinePin = emvProcess.isOnlinePin
@@ -138,6 +142,6 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
     override fun endTransaction() {
         _transactionStateFlow.value = TransactionState.Init
         _pinLengthEnteredStateFlow.value = 0
-        //pos.abortEMVProcess()
+        pos.abortEMVProcess()
     }
 }

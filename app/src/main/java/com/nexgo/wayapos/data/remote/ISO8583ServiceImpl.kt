@@ -41,7 +41,7 @@ class ISO8583ServiceImpl @Inject constructor(
         //Test: 10.0.2.46
         Timber.d("IP: ${"switch.wayapos.ng"} \nPORT: ${"2032"} isSSL: ${false}")
         Timber.d("IP: ${"switch.wayapos.ng"} \nPORT: ${"2032"} isSSL: ${false}")
-        return RequestChannel.getChannel("switch.wayapos.ng", 2032, false)
+        return RequestChannel.getChannel("34.226.27.100", 1032, false)
             .also { isoChannel ->
                 isoChannel.packager = RequestPackager()
                 isoChannel.setLogger(

@@ -143,7 +143,7 @@ fun LoginScreen(
 //                    )
                     Spacer(Modifier.height(24.dp))
                     OutlinedTextField(
-                        modifier = Modifier.fillMaxWidth().wrapContentSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         value = loginId,
                         onValueChange = { newText ->
                             loginId = newText
@@ -161,7 +161,7 @@ fun LoginScreen(
                     )
                     Spacer(Modifier.height(24.dp))
                     OutlinedTextField(
-                        modifier = Modifier.fillMaxWidth().wrapContentSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         value = password,
                         onValueChange = { newText ->
                             password = newText
@@ -205,7 +205,7 @@ fun LoginScreen(
                     )
                 }
                 LoginUiState.Success -> {
-                    goToKeyExchangeScreen("2WPYYZ6I") // TODO to be changed
+                    goToKeyExchangeScreen("2WPWQQIY") // TODO to be changed
                 }
                 is LoginUiState.StatusWithDualAction -> {
                     StatusScreen(

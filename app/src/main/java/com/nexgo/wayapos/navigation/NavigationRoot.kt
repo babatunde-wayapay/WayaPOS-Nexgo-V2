@@ -121,7 +121,8 @@ fun NavigationRoot(
         modifier = modifier,
         backStack = backstack,
         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator()
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = { key ->
             when(key) {
@@ -206,6 +207,7 @@ fun NavigationRoot(
                 is CardTransactionScreen -> {
                     NavEntry(key = key) {
                         CardTransactionScreenUi(transactionType = key.transactionType) {
+                            Timber.d("Back Block Called")
                             backstack.removeLastOrNull()
                         }
                     }
