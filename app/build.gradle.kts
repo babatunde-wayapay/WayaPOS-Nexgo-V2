@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nexgo.wayapos.v2"
+        applicationId = "com.nexgo.wayapos"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -32,7 +32,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".v2"
+        }
         release {
+            applicationIdSuffix = ".v2"
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

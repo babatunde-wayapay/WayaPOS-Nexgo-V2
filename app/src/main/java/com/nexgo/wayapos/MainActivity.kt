@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         installSplashScreen()
-        setupUi(false)
+        setupUi(sessionManager.getTerminalIDFromLogin().isNotEmpty())
     }
 
 

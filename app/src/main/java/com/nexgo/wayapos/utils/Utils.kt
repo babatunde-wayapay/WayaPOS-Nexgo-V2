@@ -2,6 +2,7 @@ package com.nexgo.wayapos.utils
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
@@ -16,6 +17,7 @@ import org.jpos.iso.ISOException
 import org.jpos.iso.ISOMsg
 import org.json.JSONObject
 import timber.log.Timber
+import java.io.IOException
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -505,4 +507,13 @@ fun String.sha256(): String {
     val messageDigest = MessageDigest.getInstance("SHA-256")
     val hashBytes = messageDigest.digest(this.toByteArray())
     return hashBytes.joinToString("") { String.format("%02x", it) }
+}
+
+fun getJsonFromAssets(context: Context, fileName: String): String? {
+    return try {
+        context.assets.open(fileName).bufferedReader().use { it.readText() }
+    } catch (ioException: IOException) {
+        ioException.printStackTrace()
+        null
+    }
 }

@@ -42,7 +42,6 @@ abstract class BindingModule {
     @Binds
     abstract fun bindsSessionManager(sessionManagerImpl: SessionManagerImpl): SessionManager
 
-    @Singleton
     @Binds
     abstract fun bindsPos(posDevice: PosDevice): Pos
 

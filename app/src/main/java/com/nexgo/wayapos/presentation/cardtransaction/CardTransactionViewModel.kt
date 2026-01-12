@@ -6,6 +6,8 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nexgo.oaf.apiv3.emv.AidEntity
+import com.nexgo.oaf.apiv3.emv.CapkEntity
 import com.nexgo.wayapos.BuildConfig
 import com.nexgo.wayapos.core.postemplate.models.AccountType
 import com.nexgo.wayapos.core.postemplate.models.CardSlotType
@@ -18,6 +20,8 @@ import com.nexgo.wayapos.data.local.SessionManager
 import com.nexgo.wayapos.domain.usescase.KeyExchangeUseCase
 import com.nexgo.wayapos.domain.usescase.OnlineTransactionUseCase
 import com.nexgo.wayapos.domain.usescase.PersistTransactionUseCase
+import com.nexgo.wayapos.emv.AID
+import com.nexgo.wayapos.emv.CAPK
 import com.nexgo.wayapos.emv.TerminalCapability
 import com.nexgo.wayapos.emv.TerminalType.ATTENDED_ONLINE_ONLY
 import com.nexgo.wayapos.iso8583.PanEntryMode
@@ -31,6 +35,7 @@ import com.nexgo.wayapos.printing.ReceiptCopy
 import com.nexgo.wayapos.printing.ReceiptPrinter
 import com.nexgo.wayapos.utils.Field62ToTerminalParamsMap
 import com.nexgo.wayapos.utils.generateRandomNumber
+import com.nexgo.wayapos.utils.getJsonFromAssets
 import com.nexgo.wayapos.utils.orZero
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,19 +45,22 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import org.jpos.iso.ISODate
 import timber.log.Timber
+import java.io.IOException
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.ArrayList
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
 class CardTransactionViewModel @Inject constructor(
-    @ApplicationContext
-    private val context: Context,
+    @ApplicationContext private val context: Context,
     private val processor: TransactionProcessor,
+    private val json: Json,
     private val keyExchangeUseCase: KeyExchangeUseCase,
     private val sessionManager: SessionManager,
     private val onlineTransactionUseCase: OnlineTransactionUseCase,
@@ -155,9 +163,11 @@ class CardTransactionViewModel @Inject constructor(
             Timber.d("TRANSACTION STATE $state")
             when (state) {
                 is TransactionState.Init -> {
+                    val aidJson = getJsonFromAssets(context, "emv_aid.json")
+                    val capkJson = getJsonFromAssets(context, "emv_capk.json")
                     processor.initializeTerminal(
-                        aidList = emptyList(),
-                        capkList = emptyList()
+                        aidList = getAIDList(aidJson),
+                        capkList = getCAPKList(capkJson)
                     )
                     val params = Field62ToTerminalParamsMap.parse(sessionManager.getParams())
 
@@ -192,7 +202,8 @@ class CardTransactionViewModel @Inject constructor(
 
                 is TransactionState.TerminalReady -> {
                     _uiState.value = CardTransactionUiState.RequestCard
-                    processor.startCardReading(listOf(CardSlotType.ICC, CardSlotType.RF))
+                    //TODO: RF to be done later with proper testing CardSlotType.RF
+                    processor.startCardReading(listOf(CardSlotType.ICC))
                 }
 
                 is TransactionState.CardReady -> {
@@ -233,7 +244,9 @@ class CardTransactionViewModel @Inject constructor(
                         positiveAction = StatusAction(
                             title = "Go Home",
                             action = {
-
+                                viewModelScope.launch {
+                                    _navigationEvents.emit(CardTransactionNavigationEvent.GoHome)
+                                }
                             }
                         )
                     )
@@ -397,6 +410,53 @@ class CardTransactionViewModel @Inject constructor(
                 }
             )
         )
+    }
+
+    private fun getAIDList(data: String?): List<AidEntity> {
+        val aidEntityData = json.decodeFromString<List<AID>>(data as String)
+
+        val aidEntityList: MutableList<AidEntity> = ArrayList()
+        aidEntityData.forEach { entityData ->
+            val aidEntity = AidEntity()
+            aidEntity.aid = entityData.aid
+            aidEntity.appVerNum = entityData.appVerNum
+            aidEntity.asi = entityData.asi ?: 0
+            aidEntity.contactlessCvmLimit = entityData.contactlessCvmLimit ?: 0L
+            aidEntity.contactlessFloorLimit = entityData.contactlessFloorLimit ?: 0L
+            aidEntity.contactlessTransLimit = entityData.contactlessTransLimit ?: 0L
+            aidEntity.floorLimit = entityData.floorLimit ?: 0L
+            aidEntity.maxTargetPercent = entityData.maxTargetPercent ?: 0
+            aidEntity.onlinePinCap = entityData.onlinePinCap ?: 0
+            aidEntity.tacDefault = entityData.tacDefault ?: ""
+            aidEntity.tacDenial = entityData.tacDenial ?: ""
+            aidEntity.tacOnline = entityData.tacOnline
+            aidEntity.targetPercent = entityData.targetPercent ?: 0
+            aidEntity.threshold = entityData.threshold ?: 0
+            aidEntity.transLimit = entityData.transLimit ?: 0L
+            aidEntity.setDDOL(entityData.dDOL)
+            aidEntityList.add(aidEntity)
+        }
+        return aidEntityList
+    }
+
+    private fun getCAPKList(data: String?): List<CapkEntity> {
+        val capkEntityData = json.decodeFromString<List<CAPK>>(data as String)
+
+        val capkEntityList: MutableList<CapkEntity> = ArrayList()
+        capkEntityData.forEach { entityData ->
+            val capkEntity = CapkEntity()
+            capkEntity.arithInd = entityData.arithInd ?: 0
+            capkEntity.capkIdx = entityData.capkIdx ?: 0
+            capkEntity.checkSum = entityData.checkSum
+            capkEntity.expireDate = entityData.expireDate
+            capkEntity.exponent = entityData.exponent
+            capkEntity.hashInd = entityData.hashInd ?: 0
+            capkEntity.modulus = entityData.modulus
+            capkEntity.rid = entityData.rid
+
+            capkEntityList.add(capkEntity)
+        }
+        return capkEntityList
     }
 
     private fun getRRN(): String {

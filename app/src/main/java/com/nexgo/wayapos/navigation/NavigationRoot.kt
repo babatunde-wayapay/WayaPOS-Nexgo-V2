@@ -38,6 +38,7 @@ import com.nexgo.wayapos.presentation.services.ServicesScreen
 import com.nexgo.wayapos.presentation.transactionhistory.TransactionHistoryDetailsScreen
 import com.nexgo.wayapos.presentation.transactionhistory.TransactionsHistoryScreen
 import kotlinx.serialization.Serializable
+import timber.log.Timber
 
 @Serializable
 data object LoginScreen: NavKey
@@ -120,7 +121,8 @@ fun NavigationRoot(
         modifier = modifier,
         backStack = backstack,
         entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator()
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = { key ->
             when(key) {
@@ -205,6 +207,7 @@ fun NavigationRoot(
                 is CardTransactionScreen -> {
                     NavEntry(key = key) {
                         CardTransactionScreenUi(transactionType = key.transactionType) {
+                            Timber.d("Back Block Called")
                             backstack.removeLastOrNull()
                         }
                     }

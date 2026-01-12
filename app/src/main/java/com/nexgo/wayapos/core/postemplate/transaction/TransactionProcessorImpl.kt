@@ -1,6 +1,8 @@
 package com.nexgo.wayapos.core.postemplate.transaction
 
 import android.util.Log
+import com.nexgo.oaf.apiv3.emv.AidEntity
+import com.nexgo.oaf.apiv3.emv.CapkEntity
 import com.nexgo.wayapos.core.postemplate.Pos
 import com.nexgo.wayapos.core.postemplate.emv.CardReaderState
 import com.nexgo.wayapos.core.postemplate.emv.EMVProcess
@@ -20,7 +22,7 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
     private val _pinLengthEnteredStateFlow: MutableStateFlow<Int> = MutableStateFlow(0)
     override val pinLengthEnteredStateFlow: StateFlow<Int> = _pinLengthEnteredStateFlow
 
-    override fun initializeTerminal(aidList: List<String>, capkList: List<String>) {
+    override fun initializeTerminal(aidList: List<AidEntity>, capkList: List<CapkEntity>) {
         pos.initialize()
             if (aidList.isNotEmpty()) {
                 val isAidLoaded = pos.loadAIDs(aidList)
@@ -67,12 +69,16 @@ class TransactionProcessorImpl(private val pos: Pos) : TransactionProcessor {
                 pos.startEmvProcess(transactionInfo)
             }
 
-            is EMVProcess.OnAppSelected -> {}
+            is EMVProcess.OnAppSelected -> {
+
+            }
             is EMVProcess.OnApplicationsReady -> {
                 _transactionStateFlow.value = TransactionState.CardApplicationSelection(emvProcess.applications)
             }
 
-            EMVProcess.OnBeforeGPO -> {}
+            EMVProcess.OnBeforeGPO -> {
+
+            }
             is EMVProcess.OnCardHolderInputPinRequired -> {
                 resetPinLength()
                 transactionInfo.cardInfo?.isOnlinePin = emvProcess.isOnlinePin
